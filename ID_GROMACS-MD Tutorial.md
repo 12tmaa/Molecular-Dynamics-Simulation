@@ -483,7 +483,7 @@ gmx mdrun -v -deffnm em
 Cek hasil (`Potential Energy` harus negatif & stabil):
 
 ```bash
-gmx energy -f em.edr -o minimenergi.xvg   # pilih: 10 0
+gmx energy -f em.edr -o minimenergi.xvg   # pilih: 11 0 (Potential)
 xmgrace minimenergi.xvg
 ```
 
@@ -571,14 +571,14 @@ gmx trjconv -s md.tpr -f md.xtc -o md.xtc -fit rot+trans
 
 |Analisis|Command|
 |---|---|
-|Energi minimisasi|`gmx energy -f em.edr -o minimenergi.xvg` → pilih `10 0`|
-|Suhu (NVT)|`gmx energy -f nvt.edr -o temp.xvg` → pilih `15 0`|
-|Tekanan (NPT)|`gmx energy -f npt.edr -o pressure.xvg` → pilih `16 0`|
+|Energi minimisasi|`gmx energy -f em.edr -o minimenergi.xvg` → pilih `11 0` (Potential)|
+|Suhu (NVT)|`gmx energy -f nvt.edr -o temp.xvg` → pilih `16 0` (Temperature)|
+|Tekanan (NPT)|`gmx energy -f npt.edr -o pressure.xvg` → pilih `18 0` (Pressure)|
 |Siapkan trajectory analisis|`gmx trjconv -s md.tpr -f md.xtc -o analisis.xtc -pbc mol -ur compact` → pilih `0`|
 |RMSD (Backbone)|`gmx rms -s md.tpr -f analisis.xtc -o rmsd.xvg -tu ns` → pilih `4` lalu `4`|
 |RMSD Protein-Ligand|`gmx rms -s md.tpr -f analisis.xtc -o rmsd_pro_LIG.xvg -tu ns` → pilih `1` lalu `13`|
 |RMSF per atom|`gmx rmsf -s md.tpr -f analisis.xtc -o rmsf_atom.xvg` → pilih `4`|
-|RMSF per residu|`gmx rmsf -s md.tpr -f analisis.xtc -res -o rmsf_rec.xvg` → pilih `4`|
+|RMSF per residu|`gmx rmsf -s md.tpr -f analisis.xtc -res -o rmsf_rec.xvg` → pilih `3` (C-alpha)|
 |Radius of Gyration|`gmx gyrate -s md.tpr -f md.xtc -o gyration.xvg` → pilih `4`|
 |SASA|`gmx sasa -s md.tpr -f md.xtc -o sasa.xvg` → pilih `4`|
 |Ikatan Hidrogen|`gmx hbond -s md.tpr -f md.xtc -num hbond.xvg` → pilih `1` lalu `13`|
