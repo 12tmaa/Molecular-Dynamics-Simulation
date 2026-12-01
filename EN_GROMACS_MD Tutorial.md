@@ -483,7 +483,7 @@ gmx mdrun -v -deffnm em
 Check the result (`Potential Energy` should be negative & stable):
 
 ```bash
-gmx energy -f em.edr -o minimenergi.xvg   # select: 10 0
+gmx energy -f em.edr -o minimenergi.xvg   # select: 11 0 (Potential)
 xmgrace minimenergi.xvg
 ```
 
@@ -571,14 +571,14 @@ gmx trjconv -s md.tpr -f md.xtc -o md.xtc -fit rot+trans
 
 |Analysis|Command|
 |---|---|
-|Minimization energy|`gmx energy -f em.edr -o minimenergi.xvg` → select `10 0`|
-|Temperature (NVT)|`gmx energy -f nvt.edr -o temp.xvg` → select `15 0`|
-|Pressure (NPT)|`gmx energy -f npt.edr -o pressure.xvg` → select `16 0`|
+|Minimization energy|`gmx energy -f em.edr -o minimenergi.xvg` → select `11 0` (Potential)|
+|Temperature (NVT)|`gmx energy -f nvt.edr -o temp.xvg` → select `16 0` (Temperature)|
+|Pressure (NPT)|`gmx energy -f npt.edr -o pressure.xvg` → select `18 0` (Pressure)|
 |Prepare analysis trajectory|`gmx trjconv -s md.tpr -f md.xtc -o analisis.xtc -pbc mol -ur compact` → select `0`|
 |RMSD (Backbone)|`gmx rms -s md.tpr -f analisis.xtc -o rmsd.xvg -tu ns` → select `4` then `4`|
 |RMSD Protein-Ligand|`gmx rms -s md.tpr -f analisis.xtc -o rmsd_pro_LIG.xvg -tu ns` → select `1` then `13`|
 |RMSF per atom|`gmx rmsf -s md.tpr -f analisis.xtc -o rmsf_atom.xvg` → select `4`|
-|RMSF per residue|`gmx rmsf -s md.tpr -f analisis.xtc -res -o rmsf_rec.xvg` → select `4`|
+|RMSF per residue|`gmx rmsf -s md.tpr -f analisis.xtc -res -o rmsf_rec.xvg` → select `3` (C-alpha)|
 |Radius of Gyration|`gmx gyrate -s md.tpr -f md.xtc -o gyration.xvg` → select `4`|
 |SASA|`gmx sasa -s md.tpr -f md.xtc -o sasa.xvg` → select `4`|
 |Hydrogen Bonds|`gmx hbond -s md.tpr -f md.xtc -num hbond.xvg` → select `1` then `13`|
