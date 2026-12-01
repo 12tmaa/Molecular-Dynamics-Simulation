@@ -1,6 +1,8 @@
-t# Simulasi MD Protein-Ligand, MMPBSA & MMGBSA dengan GROMACS
+# Simulasi MD Protein-Ligand, MMPBSA & MMGBSA dengan GROMACS
 
-> Diringkas dari: _Simulasi Molecular Dynamics Protein-Ligand, Perhitungan MMPBSA dan MMGBSA menggunakan GROMACS_ (Purnawan Pontana Putra & Junaidin, INBIO 2022). Contoh kasus: protein **3HTB**, ligand **JZ4**.
+> Diringkas dari: _Simulasi Molecular Dynamics Protein-Ligand, Perhitungan MMPBSA dan MMGBSA menggunakan GROMACS_ (Purnawan Pontana Putra & Junaidin, INBIO 2022). Contoh kasus: protein **3HTB** dengan ligand yang kodenya diseragamkan menjadi **LIG**.
+
+> ⚠️ **Penting sebelum mulai:** semua file parameter, nama file, dan command di tutorial ini memakai kode ligand **`LIG`** (huruf kapital semua). Ganti dulu kode residu ligand asli (3 huruf pada baris `HETATM`) di file kompleks/ligand menjadi `LIG`, sesuai langkah di **Bagian 3**. Kalau kode tidak diganti, nama grup `Protein_LIG` di file `.mdp` dan index tidak akan cocok, dan `grompp` akan error.
 
 ---
 
@@ -103,9 +105,46 @@ Siapkan 5 file di folder kerja: `ions.mdp`, `em.mdp`, `nvt.mdp`, `npt.mdp`, `md.
 
 |File|Yang harus diubah|
 |---|---|
-|`nvt.mdp` / `npt.mdp` / `md.mdp`|`tc-grps = Protein_<ID_LIGAND> Water_and_ions` (ganti `<ID_LIGAND>` sesuai nama ligand, mis. `JZ4`)|
-|`md.mdp`|`nsteps` sesuai lama simulasi: `500000` = 1 ns, `1000000` = 2 ns, `50000000` = 100 ns (dt = 0.002 ps)|
+|`nvt.mdp` / `npt.mdp` / `md.mdp`|`tc-grps = Protein_LIG Water_and_ions` (sudah diisi; berlaku jika kode ligand sudah diganti menjadi `LIG`)|
+|`md.mdp`|`nsteps` sesuai lama simulasi (lihat **tabel konversi ns → nsteps** di bawah)|
 |`md.mdp` / `nvt.mdp` / `npt.mdp`|`ref_t` = suhu target (default 300 K)|
+
+### ⏱️ Konversi Lama Simulasi (ns) → `nsteps` di `md.mdp`
+
+GROMACS tidak membaca lama simulasi dalam ns, tetapi dalam **jumlah langkah (`nsteps`)**. Hitung dulu sebelum mengedit `md.mdp`.
+
+**Rumus:**
+
+```
+nsteps = (lama simulasi dalam ns × 1000) / dt
+```
+
+- `× 1000` → mengubah ns menjadi ps (1 ns = 1000 ps)
+- `dt` → ukuran langkah dalam ps (di tutorial ini `dt = 0.002` ps = 2 fs)
+
+Jadi, dengan `dt = 0.002`: **`nsteps = lama simulasi (ns) × 500000`**
+
+**Contoh:** ingin simulasi 50 ns → 50 × 1000 = 50.000 ps → 50.000 / 0.002 = **25.000.000** → tulis `nsteps = 25000000`
+
+**Tabel cepat (dt = 0.002 ps):**
+
+|Lama simulasi|Dalam ps|`nsteps`|Jumlah frame di `md.xtc`*|
+|---|---|---|---|
+|1 ns|1.000 ps|`500000`|101|
+|10 ns|10.000 ps|`5000000`|1.001|
+|20 ns|20.000 ps|`10000000`|2.001|
+|50 ns|50.000 ps|`25000000`|5.001|
+|100 ns|100.000 ps|`50000000`|10.001|
+|200 ns|200.000 ps|`100000000`|20.001|
+
+*Jumlah frame = (lama simulasi dalam ps / 10 ps) + 1, karena `nstxout-compressed = 5000` → 5000 × 0.002 = 10 ps per frame. Angka ini penting untuk menentukan `startframe`/`endframe` di MMGBSA/MMPBSA (**Bagian 12**).
+
+> ⚠️ **Perhatikan:**
+> 
+> - Kalau `dt` diubah (mis. jadi `0.004` dengan *hydrogen mass repartitioning*), `nsteps` **harus dihitung ulang**: `nsteps = (ns × 1000) / 0.004`.
+> - Tulis angka `nsteps` **tanpa titik/koma pemisah ribuan** (mis. `25000000`, bukan `25.000.000`).
+> - Sesuaikan juga komentar di baris `nsteps` agar tidak membingungkan saat dibaca ulang.
+
 ### ions.mdp
 
 ```ini
@@ -197,7 +236,7 @@ fourierspacing          = 0.16                          ; grid spacing for FFT
 
 ; Temperature coupling
 tcoupl                  = V-rescale                     ; modified Berendsen thermostat
-tc-grps                 = Protein_JZ4  Water_and_ions   ; two coupling groups - more accurate  <-- GANTI "JZ4" SESUAI ID LIGAND
+tc-grps                 = Protein_LIG  Water_and_ions   ; two coupling groups - more accurate  <-- kode ligand harus LIG
 tau_t                   = 0.1     0.1                   ; time constant, in ps
 ref_t                   = 300     300                   ; reference temperature, one for each group, in K
 
@@ -257,7 +296,7 @@ fourierspacing          = 0.16                          ; grid spacing for FFT
 
 ; Temperature coupling
 tcoupl                  = V-rescale                     ; modified Berendsen thermostat
-tc-grps                 = Protein_JZ4  Water_and_ions   ; two coupling groups - more accurate  <-- GANTI "JZ4" SESUAI ID LIGAND
+tc-grps                 = Protein_LIG  Water_and_ions   ; two coupling groups - more accurate  <-- kode ligand harus LIG
 tau_t                   = 0.1     0.1                   ; time constant, in ps
 ref_t                   = 300     300                   ; reference temperature, one for each group, in K
 
@@ -284,10 +323,19 @@ gen_vel                 = no                            ; velocity generation of
 ```ini
 title                   = Protein-ligand complex MD simulation
 
+; ============================================================
+; KONVERSI LAMA SIMULASI -> nsteps
+; nsteps = (lama simulasi [ns] x 1000) / dt [ps]
+; dengan dt = 0.002 ps  ->  nsteps = lama simulasi [ns] x 500000
+;   1 ns   = 500000       |   50 ns  = 25000000
+;   10 ns  = 5000000      |   100 ns = 50000000
+;   20 ns  = 10000000     |   200 ns = 100000000
+; ============================================================
+
 ; Run parameters
 integrator              = md                            ; leap-frog integrator
-nsteps                  = 500000                        ; 2 * 500000 = 1000 ps (1 ns)  <-- GANTI SESUAI LAMA SIMULASI
-dt                      = 0.002                         ; 2 fs
+nsteps                  = 500000                        ; 500000 x 0.002 ps = 1000 ps = 1 ns  <-- GANTI SESUAI LAMA SIMULASI (lihat tabel di atas)
+dt                      = 0.002                         ; 2 fs  <-- jika diubah, hitung ulang nsteps
 
 ; Output control
 nstenergy               = 5000                          ; save energies every 10.0 ps
@@ -319,7 +367,7 @@ fourierspacing          = 0.16                          ; grid spacing for FFT
 
 ; Temperature coupling
 tcoupl                  = V-rescale                     ; modified Berendsen thermostat
-tc-grps                 = Protein_JZ4  Water_and_ions   ; two coupling groups - more accurate  <-- GANTI "JZ4" SESUAI ID LIGAND
+tc-grps                 = Protein_LIG  Water_and_ions   ; two coupling groups - more accurate  <-- kode ligand harus LIG
 tau_t                   = 0.1     0.1                   ; time constant, in ps
 ref_t                   = 300     300                   ; reference temperature, one for each group, in K  <-- GANTI SUHU JIKA PERLU
 
@@ -343,13 +391,28 @@ gen_vel                 = no                            ; continuing from NPT eq
 
 ## 3. Preparasi Ligand & Protein
 
+### 3.1 Ganti kode ligand menjadi `LIG` (wajib)
+
+Buka file kompleks (mis. `3htb.pdb`) di text editor. Cari baris `HETATM` milik ligand, lalu lihat kode residunya (3 huruf, kolom 18–20). Ganti kode itu menjadi `LIG`, atau pakai command berikut:
+
 ```bash
-# Pisahkan protein & ligand dari file PDB (contoh 3htb.pdb, ligand JZ4)
-grep ATOM 3htb.pdb > Protein.pdb
-grep JZ4  3htb.pdb > Ligand.pdb
+# Ganti <KODE> dengan kode ligand asli (3 huruf) yang tertulis di baris HETATM
+sed -i 's/<KODE>/LIG/g' 3htb.pdb
+
+# Cek hasilnya: semua baris ligand harus sudah bertuliskan LIG
+grep LIG 3htb.pdb
 ```
 
-Tambahkan atom H pada `Ligand.pdb` via **UCSF Chimera**: `Tools > Structure Editing > AddH` → `File > Save PDB` (timpa `Ligand.pdb`).
+> Kode asli dan `LIG` sama-sama 3 huruf, jadi posisi kolom PDB tidak bergeser. Jika ligand berasal dari file terpisah (hasil docking, dll.), ganti kodenya di file ligand tersebut dengan cara yang sama.
+
+### 3.2 Pisahkan protein & ligand
+
+```bash
+grep ATOM 3htb.pdb > Protein.pdb
+grep LIG  3htb.pdb > LIG.pdb
+```
+
+Tambahkan atom H pada `LIG.pdb` via **UCSF Chimera**: `Tools > Structure Editing > AddH` → `File > Save PDB` (timpa `LIG.pdb`).
 
 ---
 
@@ -369,23 +432,23 @@ Output: `topol.top`, `posre.itp`, `conf.gro`
 
 ```bash
 conda activate
-acpype -i Ligand.pdb
+acpype -i LIG.pdb
 ```
 
-Output di folder `Ligand.acpype/`. Pindahkan **`Ligand_NEW.pdb`** dan **`Ligand_GMX.itp`** ke folder kerja, lalu:
+Output di folder `LIG.acpype/`. Pindahkan **`LIG_NEW.pdb`** dan **`LIG_GMX.itp`** ke folder kerja. Cek bahwa nama molekul di `[ moleculetype ]` pada `LIG_GMX.itp` adalah `LIG`, lalu:
 
 ```bash
-gmx editconf -f Ligand_NEW.pdb -o jz4_fix.gro
+gmx editconf -f LIG_NEW.pdb -o LIG_fix.gro
 ```
 
 ### 4.3 Penyatuan Topologi (manual, pakai text editor)
 
-1. **conf.gro**: salin baris koordinat ligand dari `jz4_fix.gro` ke bagian bawah `conf.gro` (sebelum baris box vector terakhir). Jumlahkan total atom di baris ke-2 (`total_protein + total_ligand`).
-2. **topol.top**: tambahkan `#include "Ligand_GMX.itp"` tepat di bawah `#include "amber99sb.ff/forcefield.itp"`.
+1. **conf.gro**: salin baris koordinat ligand dari `LIG_fix.gro` ke bagian bawah `conf.gro` (sebelum baris box vector terakhir). Jumlahkan total atom di baris ke-2 (`total_protein + total_ligand`).
+2. **topol.top**: tambahkan `#include "LIG_GMX.itp"` tepat di bawah `#include "amber99sb.ff/forcefield.itp"`.
 3. Di bagian `[ molecules ]` paling bawah `topol.top`, tambahkan:
     
     ```
-    Ligand    1
+    LIG    1
     ```
     
 
@@ -431,7 +494,7 @@ xmgrace minimenergi.xvg
 ### 7.1 Position restraint ligand
 
 ```bash
-gmx genrestr -f jz4_fix.gro -o posre_ligand.itp   # pilih grup: 2 (ligand)
+gmx genrestr -f LIG_fix.gro -o posre_LIG.itp   # pilih grup: 2 (LIG)
 ```
 
 Tambahkan di `topol.top`:
@@ -439,7 +502,7 @@ Tambahkan di `topol.top`:
 ```
 ; Ligand position restraints
 #ifdef POSRES
-#include "posre_ligand.itp"
+#include "posre_LIG.itp"
 #endif
 ```
 
@@ -447,12 +510,14 @@ Tambahkan di `topol.top`:
 
 ```bash
 gmx make_ndx -f em.gro -o index.ndx
-# ketik: 1 | 13   (Protein | JZ4)  → lalu q
+# ketik: 1 | 13   (Protein | LIG)  → lalu q
 ```
+
+> Nomor `13` adalah grup `LIG` pada contoh ini. Cek nomornya di daftar grup yang muncul, karena bisa berbeda tiap sistem. Hasilnya grup baru bernama **`Protein_LIG`**, sama persis dengan `tc-grps` di file `.mdp`.
 
 ### 7.3 NVT (ekuilibrasi suhu)
 
-> Pastikan `tc-grps` di `nvt.mdp` sudah diganti `Protein_JZ4 Water_and_ions`
+> Pastikan `tc-grps` di `nvt.mdp` sudah diganti `Protein_LIG Water_and_ions`
 
 ```bash
 gmx grompp -f nvt.mdp -c em.gro -r em.gro -p topol.top -n index.ndx -o nvt.tpr
@@ -474,12 +539,14 @@ tail -f npt.log
 
 ## 8. Simulasi Produksi (MD)
 
-> Edit `md.mdp`: `nsteps` (lama simulasi) & `tc-grps` sesuai ID ligand
+> Edit `md.mdp`: hitung `nsteps` dari lama simulasi (ns) memakai **tabel konversi di Bagian 2**. `tc-grps` sudah `Protein_LIG`.
 
 ```bash
 gmx grompp -f md.mdp -c npt.gro -t npt.cpt -p topol.top -n index.ndx -o md.tpr
 gmx mdrun -v -s md.tpr -deffnm md &
 ```
+
+> Simulasi panjang bisa dijeda dan dilanjutkan. Lihat **Bagian 14 (Pause & Resume)**.
 
 ---
 
@@ -509,7 +576,7 @@ gmx trjconv -s md.tpr -f md.xtc -o md.xtc -fit rot+trans
 |Tekanan (NPT)|`gmx energy -f npt.edr -o pressure.xvg` → pilih `16 0`|
 |Siapkan trajectory analisis|`gmx trjconv -s md.tpr -f md.xtc -o analisis.xtc -pbc mol -ur compact` → pilih `0`|
 |RMSD (Backbone)|`gmx rms -s md.tpr -f analisis.xtc -o rmsd.xvg -tu ns` → pilih `4` lalu `4`|
-|RMSD Protein-Ligand|`gmx rms -s md.tpr -f analisis.xtc -o rmsd_pro_lig.xvg -tu ns` → pilih `1` lalu `13`|
+|RMSD Protein-Ligand|`gmx rms -s md.tpr -f analisis.xtc -o rmsd_pro_LIG.xvg -tu ns` → pilih `1` lalu `13`|
 |RMSF per atom|`gmx rmsf -s md.tpr -f analisis.xtc -o rmsf_atom.xvg` → pilih `4`|
 |RMSF per residu|`gmx rmsf -s md.tpr -f analisis.xtc -res -o rmsf_rec.xvg` → pilih `4`|
 |Radius of Gyration|`gmx gyrate -s md.tpr -f md.xtc -o gyration.xvg` → pilih `4`|
@@ -526,7 +593,7 @@ gmx trjconv -s md.tpr -f md.xtc -o md.xtc -fit rot+trans
 gmx editconf -f md.gro -o MD_visual.pdb
 ```
 
-`File > Open > MD_visual.pdb` → `Presets > Interactive 1 (Ribbons)` → `Presets > Publication 3` Fokus ke ligand: `Select > Residue > JZ4` → `Actions > Focus` → `Actions > Color > Red`
+`File > Open > MD_visual.pdb` → `Presets > Interactive 1 (Ribbons)` → `Presets > Publication 3` Fokus ke ligand: `Select > Residue > LIG` → `Actions > Focus` → `Actions > Color > Red`
 
 ### 11.2 VMD (video pergerakan molekul)
 
@@ -557,7 +624,7 @@ gmx trjconv -s md.tpr -f md_noPBC.xtc -o md_fit.xtc -n -fit rot+trans   # opsion
 conda activate gmxMMPBSA
 ```
 
-Salin file **`Ligand_bcc_gaff2.mol2`** dari folder `Ligand.acpype/` ke folder kerja.
+Salin file **`LIG_bcc_gaff2.mol2`** dari folder `LIG.acpype/` ke folder kerja.
 
 ### 12.2 MMGBSA
 
@@ -565,7 +632,7 @@ Buat `mmpbsa.in`:
 
 ```ini
 &general
-sys_name="Prot-Lig-ST",
+sys_name="Prot-LIG-ST",
 startframe=5,
 endframe=14,
 forcefields="oldff/leaprc.ff99SB,leaprc.gaff2"
@@ -578,7 +645,7 @@ igb=5, saltcon=0.150,
 Jalankan:
 
 ```bash
-gmx_MMPBSA -O -i mmpbsa.in -cs md.tpr -ci index.ndx -cg 1 13 -ct md_noPBC.xtc -lm Ligand_bcc_gaff2.mol2
+gmx_MMPBSA -O -i mmpbsa.in -cs md.tpr -ci index.ndx -cg 1 13 -ct md_noPBC.xtc -lm LIG_bcc_gaff2.mol2
 ```
 
 Hasil: `FINAL_RESULTS_MMPBSA.dat` (bagian **GENERALIZED BORN**)
@@ -600,7 +667,7 @@ istrng=0.15, fillratio=4.0
 Jalankan perintah yang sama:
 
 ```bash
-gmx_MMPBSA -O -i mmpbsa.in -cs md.tpr -ci index.ndx -cg 1 13 -ct md_noPBC.xtc -lm Ligand_bcc_gaff2.mol2
+gmx_MMPBSA -O -i mmpbsa.in -cs md.tpr -ci index.ndx -cg 1 13 -ct md_noPBC.xtc -lm LIG_bcc_gaff2.mol2
 ```
 
 Hasil: `FINAL_RESULTS_MMPBSA.dat` (bagian **POISSON BOLTZMANN**)
@@ -631,7 +698,7 @@ Buka chart Delta → GGAS, GSOLV, EGB/EPB, TOTAL, dll.
 
 1. Daftar & login di **charmm-gui.org** (gunakan email institusi).
 2. `Solution Builder` → masukkan PDB ID (mis. `3htb`) → `Next Step`.
-3. Centang `Protein` & `Hetero` (ligand, mis. JZ4) → `Next Step`.
+3. Centang `Protein` & `Hetero` (ligand) → `Next Step`.
 4. Pilih `Use Antechamber to generate CHARMM top & par files` → `the SDF file from RCSB` → `Next Step`.
 5. Ganti ion default (KCl) → `Add Simple Ion Type` → pilih `NaCl`, hapus baris KCl (klik `-`) → `Calculate Solvent Composition` → `Next Step`.
 6. System Size → `Next Step` (default).
@@ -656,6 +723,78 @@ gmx mdrun -v -deffnm step5_1
 ```
 
 Analisis (RMSD, RMSF, Rg, SASA, H-bond) & visualisasi (Chimera/VMD) menggunakan command yang **sama seperti Bagian 10–11**, cukup ganti `md.tpr`/`md.xtc` → `step5_1.tpr`/`step5_1.xtc`.
+
+---
+
+## 14. Pause & Resume Simulasi Produksi
+
+> Semua nama file di bagian ini mengikuti output **Bagian 8** (`-deffnm md`), yaitu `md.tpr`, `md.cpt`, `md.log`, `md.xtc`, `md.edr`, dan `md.gro`. Jalankan semua command dari **folder kerja yang sama** dengan simulasi.
+
+### 14.1 ⏸️ Pause Run
+
+Kirim sinyal interrupt supaya checkpoint tersimpan dengan aman:
+
+```bash
+killall gmx
+```
+
+Verifikasi checkpoint baru tersimpan (cek timestamp-nya):
+
+```bash
+ls -la md.cpt
+```
+
+> ⚠️ **Jangan** pakai `kill -9`, karena berisiko membuat checkpoint corrupt atau kehilangan progres sejak checkpoint terakhir.
+
+### 14.2 ▶️ Resume Run
+
+Lanjutkan dari checkpoint terakhir dengan GPU offload aktif:
+
+```bash
+gmx mdrun -v -s md.tpr -deffnm md -cpi md.cpt -nb gpu -pme gpu -bonded gpu -ntmpi 1 -ntomp 15 -pin on
+```
+
+> - `-cpi md.cpt` membuat simulasi melanjutkan langkah terakhir (tidak mulai dari nol). Output baru otomatis disambung ke `md.xtc`, `md.edr`, dan `md.log` yang sama.
+> - `-ntomp 15` adalah jumlah thread CPU. Sesuaikan dengan jumlah core komputer masing-masing.
+> - Tanpa GPU, hapus opsi `-nb gpu -pme gpu -bonded gpu`.
+
+### 14.3 📊 Monitoring (opsional, buka terminal terpisah)
+
+Cek GPU real-time:
+
+```bash
+watch -n 1 nvidia-smi
+```
+
+Cek performa aktual (ns/day) dari log:
+
+```bash
+grep -A 4 "Performance:" md.log
+```
+
+### 14.4 Alias Bash (opsional, supaya tidak mengetik ulang)
+
+Tambahkan ke `~/.bashrc`:
+
+```bash
+alias md-pause='killall gmx'
+alias md-resume='gmx mdrun -v -s md.tpr -deffnm md -cpi md.cpt -nb gpu -pme gpu -bonded gpu -ntmpi 1 -ntomp 15 -pin on'
+```
+
+Aktifkan:
+
+```bash
+source ~/.bashrc
+```
+
+Pemakaian:
+
+```bash
+md-pause
+md-resume
+```
+
+> Catatan: alias `md-resume` hanya berjalan benar jika terminal sedang berada di folder kerja run (path `md.tpr` dan `md.cpt` bersifat relatif). Untuk alur CHARMM-GUI (**Bagian 13**), ganti `md` menjadi `step5_1`.
 
 ---
 
