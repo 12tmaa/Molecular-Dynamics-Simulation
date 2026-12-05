@@ -483,7 +483,7 @@ gmx mdrun -v -deffnm em
 Check the result (`Potential Energy` should be negative & stable):
 
 ```bash
-gmx energy -f em.edr -o minimenergi.xvg   # select: 11 0 (Potential)
+gmx energy -f em.edr -o minimenergi.xvg   # select: 10 0 (Potential)
 xmgrace minimenergi.xvg
 ```
 
@@ -571,7 +571,7 @@ gmx trjconv -s md.tpr -f md.xtc -o md.xtc -fit rot+trans
 
 |Analysis|Command|
 |---|---|
-|Minimization energy|`gmx energy -f em.edr -o minimenergi.xvg` → select `11 0` (Potential)|
+|Minimization energy|`gmx energy -f em.edr -o minimenergi.xvg` → select `10 0` (Potential)|
 |Temperature (NVT)|`gmx energy -f nvt.edr -o temp.xvg` → select `16 0` (Temperature)|
 |Pressure (NPT)|`gmx energy -f npt.edr -o pressure.xvg` → select `18 0` (Pressure)|
 |Prepare analysis trajectory|`gmx trjconv -s md.tpr -f md.xtc -o analisis.xtc -pbc mol -ur compact` → select `0`|
