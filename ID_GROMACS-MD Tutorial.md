@@ -483,7 +483,7 @@ gmx mdrun -v -deffnm em
 Cek hasil (`Potential Energy` harus negatif & stabil):
 
 ```bash
-gmx energy -f em.edr -o minimenergi.xvg   # pilih: 11 0 (Potential)
+gmx energy -f em.edr -o minimenergi.xvg   # pilih: 10 0 (Potential)
 xmgrace minimenergi.xvg
 ```
 
@@ -571,7 +571,7 @@ gmx trjconv -s md.tpr -f md.xtc -o md.xtc -fit rot+trans
 
 |Analisis|Command|
 |---|---|
-|Energi minimisasi|`gmx energy -f em.edr -o minimenergi.xvg` → pilih `11 0` (Potential)|
+|Energi minimisasi|`gmx energy -f em.edr -o minimenergi.xvg` → pilih `10 0` (Potential)|
 |Suhu (NVT)|`gmx energy -f nvt.edr -o temp.xvg` → pilih `16 0` (Temperature)|
 |Tekanan (NPT)|`gmx energy -f npt.edr -o pressure.xvg` → pilih `18 0` (Pressure)|
 |Siapkan trajectory analisis|`gmx trjconv -s md.tpr -f md.xtc -o analisis.xtc -pbc mol -ur compact` → pilih `0`|
